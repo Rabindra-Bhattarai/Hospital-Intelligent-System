@@ -27,22 +27,31 @@ page load, not at server startup.
 
 ## Running with Docker
 
-From the repo root, with `.env` filled in (see above):
+Start your local MongoDB first (same one non-Docker dev uses), then from the
+repo root, with `.env` filled in (see above):
 
 ```bash
 docker compose up --build
 ```
 
-Starts the app (`localhost:8501`) and a MongoDB container together — no local
-Mongo install needed. `docker-compose.yml` overrides `MONGO_URI` to point at
-the `mongo` service; every other variable comes from `.env`.
+This runs **only the app** in a container, at `localhost:8502` (not 8501 —
+kept separate so it can run alongside a local `streamlit run app.py` without
+a port clash). `docker-compose.yml` overrides `MONGO_URI` to
+`mongodb://host.docker.internal:27017/`, which Docker Desktop resolves to
+your host machine — so the containerized app reads and writes the **exact
+same MongoDB** as a locally-run instance. There is deliberately no separate
+`mongo` service/container: an earlier version of this setup ran its own
+throwaway MongoDB container, which meant accounts registered through the
+container silently lived in a different database than accounts registered
+locally. Pointing at the host's MongoDB instead makes that impossible by
+construction — one database, regardless of how you start the app.
 
-To build/run just the app image against an external Mongo:
+To build/run the image manually instead of via compose:
 
 ```bash
 cd PatientSystem
 docker build -t his-app .
-docker run -p 8501:8501 --env-file ../.env -e MONGO_URI=mongodb://host.docker.internal:27017/ his-app
+docker run -p 8502:8501 --env-file ../.env -e MONGO_URI=mongodb://host.docker.internal:27017/ his-app
 ```
 
 Known limitation: patient avatars are written to the container's local
